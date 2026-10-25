@@ -1,6 +1,7 @@
 "use client"
 
 import React, { useEffect } from "react";
+import Link from "next/link";
 
 const brands = [
   { name: "Miskolc Leves", src: "/l_alevesburger.jpg" },
@@ -80,13 +81,13 @@ export default function Home(): React.ReactElement {
 
       <header>
         <div className="container header-container">
-          <a href="#" className="logo">Tátrai Levente</a>
+          <Link href="/" className="logo">Tátrai Levente</Link>
           <nav>
             <button className="mobile-menu-btn">
               <i className="fas fa-bars" />
             </button>
             <ul>
-              <li><a href="/galeria">Munkáim</a></li>
+              <li><Link href="/galeria">Munkáim</Link></li>
               <li><a href="#next">Rólam</a></li>
               <li><a href="#faq">Kapcsolat</a></li>
             </ul>
@@ -138,7 +139,7 @@ export default function Home(): React.ReactElement {
 
             <article className="icard">
               <h3>Megállítja a görgetést</h3>
-              <p>Short form vágás, ritmus, feliratok. Nem csak „szép", hanem érthető és célratörő.</p>
+              <p>Short form vágás, ritmus, feliratok. Nem csak „szép&rdquo;, hanem érthető és célratörő.</p>
             </article>
 
             <article className="icard">
@@ -201,7 +202,7 @@ export default function Home(): React.ReactElement {
                     <li><strong>Fény és színek:</strong> tiszta, kontrasztos, prémium hatás, ami megállítja a görgetést</li>
                     <li><strong>Kompozíció:</strong> a néző szeme oda megy, ahova te szeretnéd, kevesebb zavaró rész</li>
                     <li><strong>Utómunka:</strong> egységes stílus és színvilág, amitől felismerhető lesz a márkád</li>
-                    <li><strong>Részletek:</strong> finom retus, élesítés és helyes vágás, hogy „profinak" hasson</li>
+                    <li><strong>Részletek:</strong> finom retus, élesítés és helyes vágás, hogy „profinak&rdquo; hasson</li>
                   </ul>
                   <br />
                   <a className="btn btn-ghost" href="#mini-portfolio">Nézd meg a referenciákat</a>
@@ -379,9 +380,9 @@ export default function Home(): React.ReactElement {
         <div className="container footer-bottom">
           <p>© {year} Tátrai Levente. Minden jog fenntartva.</p>
           <div className="footer-legal">
-            <a href="#">Adatkezelési tájékoztató</a>
+            <Link href="/galeria">Galéria</Link>
             <span className="sep">•</span>
-            <a href="#">Impresszum</a>
+            <a href="#faq">Kapcsolat</a>
           </div>
         </div>
       </footer>

@@ -101,14 +101,11 @@ export default function Footer() {
               </a>
             </div>
             <div className="space-y-2">
-              <Link href="/adatvedelmi-nyilatkozat" className="text-sm hover:text-white transition-colors block">
-                Adatvédelmi nyilatkozat
+              <Link href="/galeria" className="text-sm hover:text-white transition-colors block">
+                Teljes galéria
               </Link>
-              <Link href="/altalanos-szerzodesi-feltetelek" className="text-sm hover:text-white transition-colors block">
-                ÁSZF
-              </Link>
-              <Link href="/cookie-szabalyzat" className="text-sm hover:text-white transition-colors block">
-                Cookie szabályzat
+              <Link href="/#faq" className="text-sm hover:text-white transition-colors block">
+                Kapcsolat és gyakori kérdések
               </Link>
             </div>
           </div>

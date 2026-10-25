@@ -1,7 +1,32 @@
+import type { Metadata } from 'next'
 import { prisma } from '@/lib/prisma'
 import GalleryBrowser, { type GalleryEvent } from '@/components/GalleryBrowser'
 import { GalleryFooter, GalleryHeader } from '@/components/GalleryChrome'
 import HeroVideo from '@/components/HeroVideo'
+
+const title = 'Galéria';
+const description = 'Rendezvények, emberek és pillanatok — fotó- és videógaléria eseményekre bontva.';
+
+export const metadata: Metadata = {
+  title,
+  description,
+  alternates: { canonical: '/galeria' },
+  openGraph: {
+    title: `${title} — Tátrai Levente`,
+    description,
+    url: 'https://tatraistudio.szucsn.hu/galeria',
+    siteName: 'Tátrai Stúdió',
+    locale: 'hu_HU',
+    type: 'website',
+    images: [{ url: '/aboutkep2.jpg', width: 5379, height: 3586, alt: 'Tátrai Levente galéria' }],
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: `${title} — Tátrai Levente`,
+    description,
+    images: ['/aboutkep2.jpg'],
+  },
+};
 
 export const dynamic = 'force-dynamic'
 
@@ -30,8 +55,33 @@ export default async function GaleriaPage() {
     date: event.date.toISOString(),
   }))
 
+  const collectionData = {
+    '@context': 'https://schema.org',
+    '@type': 'CollectionPage',
+    '@id': 'https://tatraistudio.szucsn.hu/galeria#page',
+    url: 'https://tatraistudio.szucsn.hu/galeria',
+    name: 'Galéria — Tátrai Levente',
+    description,
+    inLanguage: 'hu-HU',
+    isPartOf: { '@id': 'https://tatraistudio.szucsn.hu/#website' },
+    mainEntity: {
+      '@type': 'ItemList',
+      numberOfItems: galleryEvents.length,
+      itemListElement: galleryEvents.map((event, index) => ({
+        '@type': 'ListItem',
+        position: index + 1,
+        name: event.name,
+        url: `https://tatraistudio.szucsn.hu/galeria/${event.id}`,
+      })),
+    },
+  }
+
   return (
     <div className="flex min-h-screen flex-col bg-[#0b1016] text-[#f5f5f5]">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(collectionData) }}
+      />
       <div className="grain" />
       <GalleryHeader />
 

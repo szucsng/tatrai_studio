@@ -112,7 +112,7 @@ function EventCard({ event }: { event: GalleryEvent }) {
         {previewSrc ? (
           <img
             src={withVersion(previewSrc, preview?.id ?? event.id)}
-            alt=""
+            alt={`${event.name} — borítókép`}
             loading="lazy"
             className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-[1.03]"
           />
