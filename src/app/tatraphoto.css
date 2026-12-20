@@ -10,46 +10,58 @@
   scroll-margin-top: calc(var(--header-h) + 16px);
 }
 
+/* Az elemszintű alapstílusok @layer base-ben élnek, hogy a Tailwind
+   utility-k (pl. px, text-white/55) felül tudják írni őket. A korábbi
+   rétegen kívüli szabályok a teljes oldalon elnyomták a utility-kat. */
 @layer base {
   * {
     margin: 0;
     padding: 0;
     box-sizing: border-box;
   }
+
+  html, body {
+    width: 100%;
+    overflow-x: hidden;
+  }
+
+  body {
+    font-family: 'Inter', 'Helvetica Neue', Arial, sans-serif;
+    background-color: #0b1016;
+    color: #f5f5f5;
+    line-height: 1.6;
+    font-weight: 300;
+  }
+
+  a {
+    text-decoration: none;
+    color: inherit;
+    transition: all 0.3s ease;
+  }
+
+  img, video, svg {
+    max-width: 100%;
+    height: auto;
+  }
+
+  section {
+    margin: 0;
+  }
 }
 
-html, body {
-  width: 100%;
-  overflow-x: hidden;
-}
-
-body {
-  font-family: 'Inter', 'Helvetica Neue', Arial, sans-serif;
-  background-color: #0b1016;
-  color: #f5f5f5;
-  line-height: 1.6;
-  font-weight: 300;
-}
-
-a {
-  text-decoration: none;
-  color: inherit;
-  transition: all 0.3s ease;
-}
-
-img, video, svg {
-  max-width: 100%;
-  height: auto;
-}
-
+/* A .container szándékosan rétegen kívül van: a Tailwind saját .container
+   utility-je (100% + breakpoint max-width-ok) különben felülírná. */
 .container {
   width: min(1120px, 100%);
   margin: 0 auto;
   padding: 0 20px;
 }
 
-section {
-  margin: 0;
+@media (max-width: 520px) {
+  .container {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
 }
 
 /* ===== Demo badge ===== */
@@ -127,17 +139,17 @@ header.scrolled {
   color: #f5f5f5;
 }
 
-nav ul {
+header nav ul {
   display: flex;
   list-style: none;
   gap: 40px;
 }
 
-nav ul li {
+header nav ul li {
   position: relative;
 }
 
-nav ul li a {
+header nav ul li a {
   font-size: 13px;
   text-transform: uppercase;
   letter-spacing: 2px;
@@ -145,7 +157,7 @@ nav ul li a {
   font-weight: 400;
 }
 
-nav ul li::after {
+header nav ul li::after {
   content: '';
   position: absolute;
   bottom: 0;
@@ -156,7 +168,7 @@ nav ul li::after {
   transition: width 0.3s ease;
 }
 
-nav ul li:hover::after {
+header nav ul li:hover::after {
   width: 100%;
 }
 
@@ -1073,6 +1085,10 @@ nav button:focus-visible,
   text-decoration: none;
   color: rgba(255, 255, 255, 0.76);
   font-weight: 800;
+  font-size: 13px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  padding: 8px 0;
   transition: color 0.18s ease, transform 0.18s ease;
   display: inline-flex;
 }
@@ -1252,11 +1268,11 @@ nav button:focus-visible,
     color: rgba(255, 255, 255, 0.92);
   }
 
-  nav {
+  header nav {
     position: relative;
   }
 
-  nav ul {
+  header nav ul {
     display: block;
     position: fixed;
     top: 78px;
@@ -1283,13 +1299,13 @@ nav button:focus-visible,
     text-align: left;
   }
 
-  nav ul.active {
+  header nav ul.active {
     opacity: 1;
     transform: translateY(0) scale(1);
     pointer-events: auto;
   }
 
-  nav ul li a {
+  header nav ul li a {
     display: block;
     padding: 12px 12px;
     border-radius: 12px;
@@ -1298,14 +1314,18 @@ nav button:focus-visible,
     color: rgba(255, 255, 255, 0.92);
   }
 
-  nav ul li a:hover {
+  header nav ul li a:hover {
     background: rgba(255, 255, 255, 0.06);
   }
 
-  nav ul li::after {
+  header nav ul li::after {
     display: none;
   }
 
+
+  header nav ul li a[aria-current='page'] {
+    color: #E0A458;
+  }
   .hero-title {
     font-size: clamp(36px, 10vw, 60px);
   }
@@ -1333,13 +1353,6 @@ nav button:focus-visible,
   .proof-points-row {
     flex-wrap: wrap;
     gap: 16px;
-  }
-}
-
-@media (max-width: 520px) {
-  .container {
-    padding-left: 16px;
-    padding-right: 16px;
   }
 }
 
@@ -1402,7 +1415,7 @@ body.nav-open .nav-backdrop {
 /* ===== iOS safe area ===== */
 @supports (padding: max(0px)) {
   @media (max-width: 768px) {
-    nav ul {
+    header nav ul {
       right: max(12px, env(safe-area-inset-right));
       left: max(12px, env(safe-area-inset-left));
     }

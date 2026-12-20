@@ -128,7 +128,7 @@ export default function RootLayout({
           dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }}
         />
         {children}
-        <Script src="/script.js?v=2" strategy="lazyOnload" />
+        <Script src="/script.js?v=3" strategy="lazyOnload" />
       </body>
     </html>
   );

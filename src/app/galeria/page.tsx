@@ -3,6 +3,7 @@ import { prisma } from '@/lib/prisma'
 import GalleryBrowser, { type GalleryEvent } from '@/components/GalleryBrowser'
 import { GalleryFooter, GalleryHeader } from '@/components/GalleryChrome'
 import HeroVideo from '@/components/HeroVideo'
+import { isVideoFile } from '@/lib/media'
 
 const title = 'Galéria';
 const description = 'Rendezvények, emberek és pillanatok — fotó- és videógaléria eseményekre bontva.';
@@ -50,10 +51,37 @@ export default async function GaleriaPage() {
     orderBy: { date: 'desc' },
   })
 
-  const galleryEvents: GalleryEvent[] = events.map((event) => ({
-    ...event,
-    date: event.date.toISOString(),
-  }))
+  const galleryEvents: GalleryEvent[] = events.map((event) => {
+    const photos = event.images.filter((image) => !isVideoFile(image.filename))
+    const videos = event.images.filter((image) => isVideoFile(image.filename))
+    const coverImage =
+      photos.find((image) => image.mediumPath || image.thumbPath || image.path) ?? null
+
+    return {
+      id: event.id,
+      name: event.name,
+      description: event.description,
+      date: event.date.toISOString(),
+      photoCount: photos.length,
+      videoCount: videos.length,
+      cover: coverImage
+        ? {
+            id: coverImage.id,
+            src: (coverImage.mediumPath || coverImage.thumbPath || coverImage.path) as string,
+          }
+        : null,
+    }
+  })
+
+  const totalPhotos = galleryEvents.reduce((sum, event) => sum + event.photoCount, 0)
+  const totalVideos = galleryEvents.reduce((sum, event) => sum + event.videoCount, 0)
+  const heroStats = [
+    `${galleryEvents.length} esemény`,
+    totalPhotos > 0 ? `${totalPhotos} fotó` : null,
+    totalVideos > 0 ? `${totalVideos} videó` : null,
+  ]
+    .filter(Boolean)
+    .join(' · ')
 
   const collectionData = {
     '@context': 'https://schema.org',
@@ -86,22 +114,29 @@ export default async function GaleriaPage() {
       <GalleryHeader />
 
       <main className="flex-1">
-        <section className="relative flex min-h-[85vh] items-center justify-center overflow-hidden text-center">
+        <section className="relative flex min-h-[62vh] items-center justify-center overflow-hidden text-center md:min-h-[70vh]">
           <HeroVideo src="/header_video.mp4" />
-          <div className="absolute inset-0 z-10 bg-gradient-to-b from-[#0b1016]/60 via-[#0b1016]/40 to-[#0b1016]" />
+          <div className="absolute inset-0 z-10 bg-gradient-to-b from-[#0b1016]/65 via-[#0b1016]/35 to-[#0b1016]" />
 
           <div className="container relative z-20">
-            <h1 className="text-[clamp(3.5rem,12vw,9rem)] font-light uppercase leading-[0.9] tracking-[0.01em]">
-              Galéria
-            </h1>
-            <p className="mx-auto mt-4 max-w-xl text-base leading-relaxed text-white/70 md:text-lg">
-              Rendezvények, emberek és pillanatok.
-            </p>
+            <div className="pb-6 pt-24">
+              <h1 className="text-[clamp(3.25rem,12vw,8.5rem)] font-light uppercase leading-[0.9] tracking-[0.01em]">
+                Galéria
+              </h1>
+              <p className="mx-auto mt-4 max-w-xl text-base leading-relaxed text-white/70 md:mt-5 md:text-lg">
+                Rendezvények, emberek és pillanatok.
+              </p>
+              {galleryEvents.length > 0 && (
+                <p className="mt-6 text-xs uppercase tracking-[0.2em] text-white/55">{heroStats}</p>
+              )}
+            </div>
           </div>
         </section>
 
-        <section className="container py-16 md:py-24">
-          <GalleryBrowser events={galleryEvents} />
+        <section id="esemenyek" className="scroll-mt-24 py-14 md:py-20">
+          <div className="container">
+            <GalleryBrowser events={galleryEvents} />
+          </div>
         </section>
       </main>
 

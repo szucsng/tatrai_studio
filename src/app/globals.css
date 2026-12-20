@@ -102,10 +102,12 @@
   }
 }
 
-body {
-  min-height: 100vh;
-  background-color: #000000;
-  color: #ffffff;
+@layer base {
+  body {
+    min-height: 100vh;
+    background-color: #000000;
+    color: #ffffff;
+  }
 }
 
 @keyframes gradient-slow {

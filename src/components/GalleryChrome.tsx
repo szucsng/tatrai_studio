@@ -14,10 +14,16 @@ export function SiteHeader({ active }: { active?: ActivePage }) {
           Tátrai Levente
         </Link>
         <nav aria-label="Fő navigáció">
-          <button className="mobile-menu-btn" type="button" aria-label="Menü megnyitása">
-            <i className="fas fa-bars" />
+          <button
+            className="mobile-menu-btn"
+            type="button"
+            aria-label="Menü megnyitása"
+            aria-expanded="false"
+            aria-controls="primary-nav"
+          >
+            <i className="fas fa-bars" aria-hidden="true" />
           </button>
-          <ul>
+          <ul id="primary-nav">
             <li>
               <Link href="/galeria" className={activeClass('galeria')} aria-current={active === 'galeria' ? 'page' : undefined}>
                 Munkáim
@@ -88,9 +94,11 @@ export function SiteFooter() {
       <div className="container footer-bottom">
         <p>© {year} Tátrai Levente. Minden jog fenntartva.</p>
         <div className="footer-legal">
-          <a href="#">Adatkezelési tájékoztató</a>
-          <span className="sep">•</span>
-          <a href="#">Impresszum</a>
+          <Link href="/">Főoldal</Link>
+          <span className="sep" aria-hidden="true">
+            •
+          </span>
+          <Link href="/#faq">Kapcsolat</Link>
         </div>
       </div>
     </footer>

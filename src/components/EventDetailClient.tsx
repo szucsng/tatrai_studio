@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import Lightbox from 'yet-another-react-lightbox'
 import 'yet-another-react-lightbox/styles.css'
@@ -10,10 +10,30 @@ import { GalleryFooter, GalleryHeader } from '@/components/GalleryChrome'
 import { formatEventDate } from '@/lib/format'
 import { isVideoFile } from '@/lib/media'
 
-function withVersion(url: string | null | undefined, version: string): string {
-  if (!url) return ''
+function withVersion(url: string, version: string): string {
   return `${url}${url.includes('?') ? '&' : '?'}v=${encodeURIComponent(version)}`
 }
+
+function videoMimeType(filename: string): string {
+  const extension = filename.toLowerCase().split('.').pop()
+
+  switch (extension) {
+    case 'mov':
+      return 'video/quicktime'
+    case 'webm':
+      return 'video/webm'
+    case 'mkv':
+      return 'video/x-matroska'
+    case 'avi':
+      return 'video/x-msvideo'
+    case 'm4v':
+    case 'mp4':
+    default:
+      return 'video/mp4'
+  }
+}
+
+const BROWSER_SAFE_IMAGE_EXTENSIONS = ['jpg', 'jpeg', 'png', 'webp', 'gif', 'avif', 'bmp']
 
 interface Image {
   id: string
@@ -38,7 +58,9 @@ export default function EventDetailClient({ initialEvent }: { initialEvent: Even
   const [lightboxOpen, setLightboxOpen] = useState(false)
   const [currentImageIndex, setCurrentImageIndex] = useState(0)
   const [showCopyToast, setShowCopyToast] = useState(false)
+  const toastTimer = useRef<number | null>(null)
 
+  // Deep link: /galeria/<id>?image=<imageId> közvetlenül a megfelelő képpel nyitja a lightboxot.
   useEffect(() => {
     const params = new URLSearchParams(window.location.search)
     const imageParam = params.get('image')
@@ -54,20 +76,53 @@ export default function EventDetailClient({ initialEvent }: { initialEvent: Even
     return () => cancelAnimationFrame(frame)
   }, [initialEvent])
 
+  useEffect(() => {
+    return () => {
+      if (toastTimer.current) window.clearTimeout(toastTimer.current)
+    }
+  }, [])
+
+  // A megosztott link mindig az éppen nézett képre mutasson.
+  const syncImageParam = (index: number | null) => {
+    if (typeof window === 'undefined') return
+
+    const url = new URL(window.location.href)
+    const image = index === null ? null : event.images[index]
+
+    if (image) {
+      url.searchParams.set('image', image.id)
+    } else {
+      url.searchParams.delete('image')
+    }
+
+    window.history.replaceState(window.history.state, '', url.toString())
+  }
+
+  const openLightbox = (index: number) => {
+    setCurrentImageIndex(index)
+    setLightboxOpen(true)
+    syncImageParam(index)
+  }
+
+  const closeLightbox = () => {
+    setLightboxOpen(false)
+    syncImageParam(null)
+  }
+
+  const showToast = () => {
+    setShowCopyToast(true)
+    if (toastTimer.current) window.clearTimeout(toastTimer.current)
+    toastTimer.current = window.setTimeout(() => setShowCopyToast(false), 3000)
+  }
+
   const handleDownload = async (imagePath: string, filename: string) => {
     try {
       const response = await fetch(imagePath)
       const blob = await response.blob()
 
-      let mimeType = blob.type
-      if (!mimeType || mimeType === 'application/octet-stream') {
-        const ext = filename.toLowerCase().split('.').pop()
-        if (ext === 'mov') mimeType = 'video/quicktime'
-        else if (ext === 'mp4') mimeType = 'video/mp4'
-        else if (ext === 'avi') mimeType = 'video/x-msvideo'
-        else if (ext === 'mkv') mimeType = 'video/x-matroska'
-        else if (ext === 'webm') mimeType = 'video/webm'
-      }
+      const mimeType = isVideoFile(filename)
+        ? videoMimeType(filename)
+        : blob.type || 'application/octet-stream'
 
       const newBlob = new Blob([blob], { type: mimeType })
       const url = window.URL.createObjectURL(newBlob)
@@ -89,8 +144,7 @@ export default function EventDetailClient({ initialEvent }: { initialEvent: Even
     try {
       if (navigator.clipboard && navigator.clipboard.writeText) {
         await navigator.clipboard.writeText(shareUrl)
-        setShowCopyToast(true)
-        setTimeout(() => setShowCopyToast(false), 3000)
+        showToast()
       } else {
         const textArea = document.createElement('textarea')
         textArea.value = shareUrl
@@ -101,8 +155,7 @@ export default function EventDetailClient({ initialEvent }: { initialEvent: Even
 
         try {
           document.execCommand('copy')
-          setShowCopyToast(true)
-          setTimeout(() => setShowCopyToast(false), 3000)
+          showToast()
         } catch {
           alert('Link másolása nem támogatott: ' + shareUrl)
         }
@@ -115,135 +168,204 @@ export default function EventDetailClient({ initialEvent }: { initialEvent: Even
     }
   }
 
-  const photos = event?.images.filter((image) => !isVideoFile(image.filename)) ?? []
-  const videos = event?.images.filter((image) => isVideoFile(image.filename)) ?? []
-  const organizers =
-    event?.organizers?.map((organizer) => organizer.user.name).join(', ') ?? ''
+  const photos = event.images.filter((image) => !isVideoFile(image.filename))
+  const videos = event.images.filter((image) => isVideoFile(image.filename))
+  const organizers = event.organizers?.map((organizer) => organizer.user.name).join(', ') ?? ''
 
-  const slides =
-    event?.images.map((image) => {
-      if (isVideoFile(image.filename)) {
-        return {
-          type: 'video' as const,
-          sources: [{ src: image.path, type: 'video/mp4' }],
-          width: 1920,
-          height: 1080,
-        }
-      }
-
-      const extension = image.filename.split('.').pop()?.toLowerCase() || ''
-      const browserSafe = ['jpg', 'jpeg', 'png', 'webp', 'gif', 'avif', 'bmp'].includes(extension)
-      const largeSrc = browserSafe
-        ? image.path
-        : image.mediumPath || image.thumbPath || image.path
-
+  const slides = event.images.map((image, index) => {
+    if (isVideoFile(image.filename)) {
+      const poster = image.mediumPath || image.thumbPath || undefined
       return {
-        src: withVersion(largeSrc, image.id),
-        alt: image.filename,
-        width: 3840,
-        height: 2160,
+        type: 'video' as const,
+        sources: [{ src: image.path, type: videoMimeType(image.filename) }],
+        poster,
+        width: 1920,
+        height: 1080,
       }
-    }) ?? []
+    }
+
+    const extension = image.filename.split('.').pop()?.toLowerCase() || ''
+    const browserSafe = BROWSER_SAFE_IMAGE_EXTENSIONS.includes(extension)
+    const largeSrc = browserSafe
+      ? image.path
+      : image.mediumPath || image.thumbPath || image.path
+
+    return {
+      src: withVersion(largeSrc, image.id),
+      alt: `${event.name} — ${index + 1}. kép`,
+    }
+  })
 
   return (
     <div className="flex min-h-screen flex-col bg-[#0b1016] text-[#f5f5f5]">
       <div className="grain" />
       <GalleryHeader />
 
-      <main className="flex-1 pt-28">
+      <main className="flex-1 pt-28 md:pt-32">
         {event && (
           <>
-            <section className="container pb-8 pt-4 md:pt-8">
-              <Link
-                href="/galeria"
-                className="inline-flex items-center gap-2 text-sm text-white/55 transition-colors hover:text-[#E0A458] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E0A458]"
-              >
-                <svg className="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 19l-7-7m0 0l7-7m-7 7h18" />
-                </svg>
-                Vissza a galériához
-              </Link>
+            <section className="pb-10 pt-4 md:pb-12 md:pt-6">
+              <div className="container">
+                <Link
+                  href="/galeria"
+                  className="inline-flex items-center gap-2 text-sm text-white/55 transition-colors hover:text-[#E0A458] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E0A458]"
+                >
+                  <svg className="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 19l-7-7m0 0l7-7m-7 7h18" />
+                  </svg>
+                  Vissza a galériához
+                </Link>
 
-              <h1 className="mt-8 text-[clamp(2.5rem,5vw,4.5rem)] font-light leading-[1.05] tracking-tight">
-                {event.name}
-              </h1>
+                <div className="mt-8 flex flex-col gap-7 border-b border-white/10 pb-8 md:mt-10 md:flex-row md:items-end md:justify-between md:gap-12 md:pb-10">
+                  <div className="max-w-3xl">
+                    <p className="text-sm text-white/55">{formatEventDate(event.date)}</p>
+                    <h1 className="mt-3 text-[clamp(2.5rem,5.5vw,4.5rem)] font-light leading-[1.04] tracking-tight">
+                      {event.name}
+                    </h1>
+                    {event.description && (
+                      <p className="mt-5 max-w-2xl text-sm leading-relaxed text-white/65 md:text-base">
+                        {event.description}
+                      </p>
+                    )}
+                  </div>
 
-              <p className="mt-3 text-sm text-white/50">
-                {formatEventDate(event.date)} · {photos.length} fotó
-                {videos.length > 0 ? ` · ${videos.length} videó` : ''}
-                {organizers ? ` · ${organizers}` : ''}
-              </p>
-
-              {event.description && (
-                <p className="mt-5 max-w-2xl text-sm leading-relaxed text-white/60 md:text-base">
-                  {event.description}
-                </p>
-              )}
+                  <ul className="flex flex-wrap items-center gap-2 text-xs text-white/70 md:flex-col md:items-end md:gap-2.5">
+                    {photos.length > 0 && (
+                      <li className="rounded-full border border-white/10 bg-white/[0.04] px-3 py-1.5">
+                        {photos.length} fotó
+                      </li>
+                    )}
+                    {videos.length > 0 && (
+                      <li className="rounded-full border border-white/10 bg-white/[0.04] px-3 py-1.5">
+                        {videos.length} videó
+                      </li>
+                    )}
+                    {organizers && (
+                      <li className="px-1 text-white/55 md:text-right">{organizers}</li>
+                    )}
+                  </ul>
+                </div>
+              </div>
             </section>
 
-            <section className="container pb-16 md:pb-24">
-              {event.images.length === 0 ? (
-                <div className="py-16 text-center">
-                  <p className="text-lg font-light text-white/85">
-                    Ebben az eseményben még nincs média
-                  </p>
-                  <Link
-                    href="/galeria"
-                    className="mt-4 inline-block text-sm text-[#E0A458] underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E0A458]"
-                  >
-                    Vissza a galériához
-                  </Link>
-                </div>
-              ) : (
-                <div className="grid grid-cols-2 gap-2 md:grid-cols-3 md:gap-3">
-                  {event.images.map((image, index) => {
-                    const video = isVideoFile(image.filename)
+            <section className="pb-16 md:pb-24">
+              <div className="container">
+                {event.images.length === 0 ? (
+                  <div className="rounded-2xl border border-dashed border-white/12 px-6 py-16 text-center">
+                    <p className="text-lg font-light text-white/85">
+                      Ebben az eseményben még nincs média
+                    </p>
+                    <Link
+                      href="/galeria"
+                      className="mt-4 inline-block text-sm text-[#E0A458] underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E0A458]"
+                    >
+                      Vissza a galériához
+                    </Link>
+                  </div>
+                ) : (
+                  <>
+                    <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 md:gap-3 lg:grid-cols-4">
+                      {event.images.map((image, index) => {
+                        const video = isVideoFile(image.filename)
+                        const thumbSrc = image.thumbPath || image.mediumPath || null
 
-                    return (
-                      <button
-                        key={image.id}
-                        type="button"
-                        onClick={() => {
-                          setCurrentImageIndex(index)
-                          setLightboxOpen(true)
-                        }}
-                        aria-label={`${video ? 'Videó' : 'Kép'} megnyitása: ${image.filename}`}
-                        className="group relative block aspect-square w-full overflow-hidden bg-white/[0.03] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E0A458]"
-                      >
-                        {video ? (
-                          <div className="flex h-full w-full items-center justify-center text-white/55">
-                            <span className="flex h-12 w-12 items-center justify-center rounded-full border border-white/20">
-                              <svg className="ml-0.5 h-5 w-5" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                                <path d="M8 5v14l11-7z" />
+                        return (
+                          <button
+                            key={image.id}
+                            type="button"
+                            onClick={() => openLightbox(index)}
+                            aria-label={`${video ? 'Videó' : 'Kép'} megnyitása nagyban: ${image.filename}`}
+                            className="group relative block aspect-square w-full overflow-hidden rounded-xl bg-white/[0.03] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E0A458] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0b1016]"
+                          >
+                            {video ? (
+                              thumbSrc ? (
+                                <img
+                                  src={withVersion(thumbSrc, image.id)}
+                                  alt=""
+                                  loading={index < 4 ? 'eager' : 'lazy'}
+                                  decoding="async"
+                                  className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.05]"
+                                />
+                              ) : (
+                                <span className="flex h-full w-full items-center justify-center bg-gradient-to-br from-white/[0.07] to-white/[0.02]" />
+                              )
+                            ) : (
+                              <img
+                                src={withVersion(thumbSrc || image.path, image.id)}
+                                alt=""
+                                loading={index < 4 ? 'eager' : 'lazy'}
+                                decoding="async"
+                                width={300}
+                                height={300}
+                                className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.05]"
+                              />
+                            )}
+
+                            <span
+                              className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/60 via-black/0 to-black/0 opacity-0 transition-opacity duration-300 group-hover:opacity-100 group-focus-visible:opacity-100"
+                              aria-hidden="true"
+                            />
+
+                            {video && (
+                              <span className="pointer-events-none absolute inset-0 flex items-center justify-center" aria-hidden="true">
+                                <span className="flex h-12 w-12 items-center justify-center rounded-full border border-white/25 bg-black/55 text-white">
+                                  <svg className="ml-0.5 h-5 w-5" fill="currentColor" viewBox="0 0 24 24">
+                                    <path d="M8 5v14l11-7z" />
+                                  </svg>
+                                </span>
+                              </span>
+                            )}
+
+                            <span
+                              className="pointer-events-none absolute right-3 top-3 flex h-8 w-8 translate-y-1 items-center justify-center rounded-full bg-black/60 text-white opacity-0 transition-all duration-300 group-hover:translate-y-0 group-hover:opacity-100 group-focus-visible:translate-y-0 group-focus-visible:opacity-100"
+                              aria-hidden="true"
+                            >
+                              <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7" />
                               </svg>
                             </span>
-                          </div>
-                        ) : (
-                          <img
-                            src={withVersion(image.thumbPath || image.mediumPath || image.path, image.id)}
-                            alt={`${event.name} — ${index + 1}. kép`}
-                            loading="lazy"
-                            className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-[1.03]"
-                          />
-                        )}
-                        <span
-                          className="absolute inset-0 bg-black/0 transition-colors duration-300 group-hover:bg-black/20"
-                          aria-hidden="true"
-                        />
-                      </button>
-                    )
-                  })}
-                </div>
-              )}
+                          </button>
+                        )
+                      })}
+                    </div>
+
+                    <div className="mt-10 flex flex-col items-start justify-between gap-5 border-t border-white/10 pt-8 sm:flex-row sm:items-center">
+                      <p className="text-sm text-white/55">
+                        {photos.length} fotó
+                        {videos.length > 0 ? ` · ${videos.length} videó` : ''} · {event.name}
+                      </p>
+                      <div className="flex flex-wrap gap-3">
+                        <Link href="/galeria" className="btn btn-ghost text-sm">
+                          Összes esemény
+                        </Link>
+                        <Link href="/#faq" className="btn btn-accent text-sm">
+                          Kapcsolatfelvétel
+                        </Link>
+                      </div>
+                    </div>
+                  </>
+                )}
+              </div>
             </section>
 
             <Lightbox
               open={lightboxOpen}
-              close={() => setLightboxOpen(false)}
+              close={closeLightbox}
               slides={slides}
               index={currentImageIndex}
               plugins={[Zoom, Video]}
-              on={{ view: ({ index }) => setCurrentImageIndex(index) }}
+              on={{
+                view: ({ index }) => {
+                  setCurrentImageIndex(index)
+                  syncImageParam(index)
+                },
+              }}
+              carousel={{
+                finite: true,
+                preload: 1,
+                padding: '16px',
+                spacing: '24px',
+              }}
               zoom={{
                 maxZoomPixelRatio: 5,
                 scrollToZoom: true,
@@ -254,12 +376,24 @@ export default function EventDetailClient({ initialEvent }: { initialEvent: Even
                 autoPlay: false,
                 playsInline: true,
               }}
+              styles={{
+                container: { backgroundColor: '#070b10' },
+              }}
+              render={{
+                controls: () => (
+                  <div className="pointer-events-none absolute bottom-5 left-1/2 -translate-x-1/2 rounded-full border border-white/15 bg-black/55 px-4 py-1.5 text-xs tracking-[0.18em] text-white/85">
+                    {String(currentImageIndex + 1).padStart(2, '0')} /{' '}
+                    {String(event.images.length).padStart(2, '0')}
+                  </div>
+                ),
+              }}
               toolbar={{
                 buttons: [
                   <button
                     key="share"
                     type="button"
                     aria-label="Megosztás"
+                    title="Megosztás"
                     className="yarl__button"
                     onClick={() => {
                       const imageId = event.images[currentImageIndex]?.id
@@ -289,6 +423,7 @@ export default function EventDetailClient({ initialEvent }: { initialEvent: Even
                     key="download"
                     type="button"
                     aria-label="Letöltés"
+                    title="Letöltés"
                     className="yarl__button"
                     onClick={() => {
                       const image = event.images[currentImageIndex]
@@ -325,7 +460,7 @@ export default function EventDetailClient({ initialEvent }: { initialEvent: Even
       {showCopyToast && (
         <div
           role="status"
-          className="fixed bottom-6 left-1/2 z-50 -translate-x-1/2 animate-slide-up border border-[#E0A458]/40 bg-[#0b1016] px-4 py-3 text-sm text-[#E0A458] shadow-xl"
+          className="fixed bottom-6 left-1/2 z-[10001] -translate-x-1/2 animate-slide-up whitespace-nowrap border border-[#E0A458]/40 bg-[#0b1016] px-4 py-3 text-sm text-[#E0A458] shadow-xl"
         >
           Link a vágólapra másolva.
         </div>

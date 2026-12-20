@@ -77,8 +77,8 @@
   // 3) Mobile menu toggle
   // ----------------------------
   function initMobileMenu() {
-    const mobileMenuBtn = document.querySelector(".mobile-menu-btn");
-    const navMenu = document.querySelector("nav ul");
+    const mobileMenuBtn = document.querySelector("header .mobile-menu-btn");
+    const navMenu = document.querySelector("header nav ul");
     const header = document.querySelector("header");
 
     if (!mobileMenuBtn || !navMenu) return;
@@ -112,7 +112,7 @@
 
     backdrop.addEventListener("click", closeMenu);
 
-    document.querySelectorAll("nav a").forEach((link) => {
+    document.querySelectorAll("header nav a").forEach((link) => {
       link.addEventListener("click", closeMenu);
     });
 
