@@ -338,7 +338,7 @@ export default function EventDetailClient({ initialEvent }: { initialEvent: Even
                         <Link href="/galeria" className="btn btn-ghost text-sm">
                           Összes esemény
                         </Link>
-                        <Link href="/#faq" className="btn btn-accent text-sm">
+                        <Link href="/kapcsolat" className="btn btn-accent text-sm">
                           Kapcsolatfelvétel
                         </Link>
                       </div>

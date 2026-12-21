@@ -6,7 +6,7 @@
   --section-bg: #0b1016;
 }
 
-#portfolio, #cases, #contact, #about, #next {
+#portfolio, #cases, #contact, #about, #next, #proof, #stats, #mini-portfolio, #faq {
   scroll-margin-top: calc(var(--header-h) + 16px);
 }
 
@@ -550,10 +550,16 @@ nav button:focus-visible,
   object-fit: cover;
 }
 
+.ba-img-before {
+  filter: saturate(0.5) contrast(0.8) brightness(1.18) sepia(0.22);
+}
+
+/* A "utána" réteg a teljes képet tartalmazza, és a csúszka pozíciójától
+   jobbra vágjuk – így nem nyúlik/torzul a kép. */
 .ba-after {
   position: absolute;
   inset: 0;
-  width: 55%;
+  clip-path: inset(0 0 0 var(--ba-pos, 55%));
   overflow: hidden;
 }
 
@@ -566,6 +572,30 @@ nav button:focus-visible,
   background: rgba(255, 255, 255, 0.75);
   box-shadow: 0 0 0 10px rgba(255, 255, 255, 0.04);
   transform: translateX(-1px);
+  z-index: 2;
+}
+
+.ba-label {
+  position: absolute;
+  top: 12px;
+  z-index: 2;
+  padding: 5px 11px;
+  border-radius: 999px;
+  background: rgba(7, 11, 16, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.88);
+  pointer-events: none;
+}
+
+.ba-label-before { left: 12px; }
+.ba-label-after { right: 12px; }
+
+.ba-frame:has(.ba-range:focus-visible) {
+  outline: 2px solid #E0A458;
+  outline-offset: 3px;
 }
 
 .ba-handle::before {
@@ -831,7 +861,7 @@ nav button:focus-visible,
   background: rgba(255, 255, 255, 0.04);
   border: 1px solid rgba(255, 255, 255, 0.10);
   box-shadow: 0 18px 70px rgba(0, 0, 0, 0.35);
-  min-height: 320px;
+  min-height: 380px;
   transform: translateZ(0);
   text-decoration: none;
   transition: transform 260ms ease, box-shadow 260ms ease, border-color 260ms ease;
@@ -843,6 +873,23 @@ nav button:focus-visible,
   border-color: rgba(255, 255, 255, 0.16);
 }
 
+button.mp-card {
+  width: 100%;
+  padding: 0;
+  margin: 0;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  appearance: none;
+  -webkit-appearance: none;
+}
+
+button.mp-card:focus-visible {
+  outline: 2px solid #E0A458;
+  outline-offset: 4px;
+}
+
 .mp-card img,
 .mp-card video {
   width: 100%;
@@ -852,6 +899,8 @@ nav button:focus-visible,
 }
 
 .mp-card img {
+  position: absolute;
+  inset: 0;
   transform: scale(1.02);
   transition: transform 420ms ease;
 }
@@ -1096,6 +1145,18 @@ nav button:focus-visible,
 .footer-links a:hover {
   color: rgba(255, 255, 255, 0.92);
   transform: translateX(2px);
+}
+
+.footer-email {
+  display: inline-block;
+  margin: 0 0 14px;
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.86);
+}
+
+.footer-email:hover {
+  color: #E0A458;
 }
 
 .footer-cta {

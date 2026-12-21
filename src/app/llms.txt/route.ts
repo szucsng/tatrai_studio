@@ -15,6 +15,9 @@ vállalkozásoknak és magánszemélyeknek.
 
 - [Kezdőlap](${siteConfig.url}/): szolgáltatások, kiemelt munkák, gyakori kérdések.
 - [Galéria](${siteConfig.url}/galeria): rendezvényekre bontott fotó- és videógaléria.
+- [Kapcsolat](${siteConfig.url}/kapcsolat): kapcsolatfelvételi űrlap és közvetlen e-mail cím.
+- [Impresszum](${siteConfig.url}/impresszum): az oldal üzemeltetőjének adatai.
+- [Adatkezelési tájékoztató](${siteConfig.url}/adatkezelesi-tajekoztato): személyes adatok kezelése.
 
 ## Szolgáltatások
 

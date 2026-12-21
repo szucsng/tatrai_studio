@@ -1,7 +1,12 @@
 "use client"
 
-import React, { useEffect } from "react";
+import React, { useEffect, useState } from "react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
+
+const MiniPortfolioLightbox = dynamic(() => import("@/components/MiniPortfolioLightbox"), {
+  ssr: false,
+});
 
 const brands = [
   { name: "Miskolc Leves", src: "/l_alevesburger.jpg" },
@@ -13,6 +18,7 @@ const brands = [
 
 export default function Home(): React.ReactElement {
   const year = new Date().getFullYear();
+  const [mediaIndex, setMediaIndex] = useState<number | null>(null);
 
   useEffect(() => {
     const restartMarquee = () => {
@@ -82,14 +88,20 @@ export default function Home(): React.ReactElement {
       <header>
         <div className="container header-container">
           <Link href="/" className="logo">Tátrai Levente</Link>
-          <nav>
-            <button className="mobile-menu-btn">
-              <i className="fas fa-bars" />
+          <nav aria-label="Fő navigáció">
+            <button
+              className="mobile-menu-btn"
+              type="button"
+              aria-label="Menü megnyitása"
+              aria-expanded="false"
+              aria-controls="primary-nav"
+            >
+              <i className="fas fa-bars" aria-hidden="true" />
             </button>
-            <ul>
+            <ul id="primary-nav">
               <li><Link href="/galeria">Munkáim</Link></li>
               <li><a href="#next">Rólam</a></li>
-              <li><a href="#faq">Kapcsolat</a></li>
+              <li><Link href="/kapcsolat">Kapcsolat</Link></li>
             </ul>
           </nav>
         </div>
@@ -139,7 +151,7 @@ export default function Home(): React.ReactElement {
 
             <article className="icard">
               <h3>Megállítja a görgetést</h3>
-              <p>Short form vágás, ritmus, feliratok. Nem csak „szép&rdquo;, hanem érthető és célratörő.</p>
+              <p>Short form vágás, ritmus, feliratok. Nem csak „szép”, hanem érthető és célratörő.</p>
             </article>
 
             <article className="icard">
@@ -186,14 +198,16 @@ export default function Home(): React.ReactElement {
               <div className="proof-grid">
                 <div className="ba">
                   <div className="ba-frame" data-ba>
-                    <img className="ba-img" src="/aboutkep2.jpg" alt="Fotó előtte" />
+                    <img className="ba-img ba-img-before" src="/aboutkep2.jpg" alt="Fotó előtte" />
                     <div className="ba-after" data-ba-after>
-                      <img className="ba-img" src="/aboutkep2.jpg" alt="Fotó utána" />
+                      <img className="ba-img" src="/aboutkep2.jpg" alt="Fotó utómunka után" />
                     </div>
                     <div className="ba-handle" data-ba-handle aria-hidden />
+                    <span className="ba-label ba-label-before" aria-hidden="true">Előtte</span>
+                    <span className="ba-label ba-label-after" aria-hidden="true">Utána</span>
                     <input className="ba-range" data-ba-range type="range" min={0} max={100} defaultValue={55} aria-label="Előtte–Utána csúszka" />
                   </div>
-                  <p className="ba-note">Húzd a csúszkát, és nézd meg milyen lett előtte és utánna.</p>
+                  <p className="ba-note">Húzd a csúszkát, és nézd meg, milyen lett előtte és utána.</p>
                 </div>
 
                 <div className="proof-note">
@@ -225,15 +239,15 @@ export default function Home(): React.ReactElement {
           </div>
           <div className="stats-grid">
             <div className="stat">
-              <div className="num" data-count="50+">0</div>
+              <div className="num" data-count="50" data-suffix="+">50+</div>
               <div className="label">elégedett ügyfél</div>
             </div>
             <div className="stat">
-              <div className="num" data-count="110+">0</div>
+              <div className="num" data-count="110" data-suffix="+">110+</div>
               <div className="label">legyártott videó</div>
             </div>
             <div className="stat">
-              <div className="num" data-count="6">0</div>
+              <div className="num" data-count="6">6</div>
               <div className="label">aktív együttműködés</div>
             </div>
           </div>
@@ -247,7 +261,7 @@ export default function Home(): React.ReactElement {
           és amitől könnyebb lesz rád írni.
         </p>
         <div className="services-quote__right">
-          <a className="btn btn-primary services-quote__cta" href="#faq">Felveszem a kapcsolatot</a>
+          <Link className="btn btn-primary services-quote__cta" href="/kapcsolat">Felveszem a kapcsolatot</Link>
         </div>
       </aside>
 
@@ -259,7 +273,12 @@ export default function Home(): React.ReactElement {
             <p className="lead">Pár erős anyag, nulla mellébeszélés. Ha ez tetszik, működni fog nálad is.</p>
           </div>
           <div className="mp-grid">
-            <a className="mp-card mp-card--video" href="#mini-portfolio" aria-label="Kisfilm / videó megtekintése">
+            <button
+              type="button"
+              className="mp-card mp-card--video"
+              onClick={() => setMediaIndex(0)}
+              aria-label="Kisfilm / videó megtekintése"
+            >
               <video className="hero-video" muted loop autoPlay playsInline>
                 <source src="/header_video.mp4" type="video/mp4" />
               </video>
@@ -270,8 +289,13 @@ export default function Home(): React.ReactElement {
                   <div className="mp-sub">Brand hangulat + történet</div>
                 </div>
               </div>
-            </a>
-            <a className="mp-card" href="#mini-portfolio" aria-label="Fotó munka megtekintése">
+            </button>
+            <button
+              type="button"
+              className="mp-card"
+              onClick={() => setMediaIndex(1)}
+              aria-label="Fotó munka megtekintése"
+            >
               <img src="/indexkep2.jpg" alt="Kiemelt fotó munka" />
               <div className="mp-overlay" aria-hidden>
                 <div className="mp-caption">
@@ -279,8 +303,13 @@ export default function Home(): React.ReactElement {
                   <div className="mp-sub">Egységes utómunka + vibe</div>
                 </div>
               </div>
-            </a>
-            <a className="mp-card" href="#mini-portfolio" aria-label="Short-form munka megtekintése">
+            </button>
+            <button
+              type="button"
+              className="mp-card"
+              onClick={() => setMediaIndex(2)}
+              aria-label="Short-form munka megtekintése"
+            >
               <video className="hero-video" muted loop autoPlay playsInline>
                 <source src="/shortformvideo.mp4" type="video/mp4" />
               </video>
@@ -290,12 +319,12 @@ export default function Home(): React.ReactElement {
                   <div className="mp-sub">Hook + tempó + felirat</div>
                 </div>
               </div>
-            </a>
+            </button>
           </div>
           <div className="mp-bottom">
             <div className="mp-cta">
-              <a className="btn btn-primary" href="#mini-portfolio">Mutasd a teljes portfóliót</a>
-              <a className="btn btn-ghost" href="#faq">Felveszem a kapcsolatot</a>
+              <Link className="btn btn-primary" href="/galeria">Mutasd a teljes portfóliót</Link>
+              <Link className="btn btn-ghost" href="/kapcsolat">Felveszem a kapcsolatot</Link>
             </div>
           </div>
         </div>
@@ -342,7 +371,7 @@ export default function Home(): React.ReactElement {
           </div>
           <div className="faq-mini__bottom">
             <div className="faq-mini__note">Kérdésed maradt? Írd le 2 mondatban.</div>
-            <a className="btn btn-primary" href="#faq">Kérdezek</a>
+            <Link className="btn btn-primary" href="/kapcsolat">Kérdezek</Link>
           </div>
         </div>
       </section>
@@ -350,7 +379,10 @@ export default function Home(): React.ReactElement {
       <footer className="site-footer" id="footer" aria-label="Lábléc">
         <div className="container footer-grid">
           <div className="footer-brand">
-            <a className="footer-logo" href="#" aria-label="Tátrai Levente kezdőlap">Tátrai Levente<span>.</span></a>
+            <Link className="footer-logo" href="/" aria-label="Tátrai Levente kezdőlap">Tátrai Levente<span>.</span></Link>
+            <p className="mt-4 max-w-xs text-sm leading-relaxed text-white/55">
+              Short form videók, kisfilmek és fotók, amiktől erősebb lesz a márkád.
+            </p>
           </div>
           <nav className="footer-links" aria-label="Gyors linkek">
             <h3>Gyors linkek</h3>
@@ -358,21 +390,22 @@ export default function Home(): React.ReactElement {
               <li><a href="#proof">Miért Levente?</a></li>
               <li><a href="#stats">Eredmények</a></li>
               <li><a href="#proof">Esettanulmány</a></li>
-              <li><a href="#mini-portfolio">Munkák</a></li>
+              <li><Link href="/galeria">Munkák</Link></li>
               <li><a href="#next">Szolgáltatások</a></li>
             </ul>
           </nav>
 
           <div className="footer-contact">
             <h3>Kapcsolat</h3>
+            <a className="footer-email" href="mailto:info@tatraistudio.hu">info@tatraistudio.hu</a>
             <div className="footer-cta">
-              <a className="btn btn-accent" href="#faq">Kapcsolatfelvétel</a>
-              <a className="btn btn-ghost" href="#mini-portfolio">Munkák</a>
+              <Link className="btn btn-accent" href="/kapcsolat">Kapcsolatfelvétel</Link>
+              <Link className="btn btn-ghost" href="/galeria">Munkák</Link>
             </div>
-            <div className="footer-social" aria-label="Közösségi oldalak">
-              <a href="#" aria-label="Instagram" className="social-btn"><i className="fab fa-instagram" /></a>
-              <a href="#" aria-label="TikTok" className="social-btn"><i className="fab fa-tiktok" /></a>
-              <a href="#" aria-label="YouTube" className="social-btn"><i className="fab fa-youtube" /></a>
+            <div className="footer-social" aria-label="Gyors műveletek">
+              <a href="mailto:info@tatraistudio.hu" aria-label="E-mail írása" className="social-btn"><i className="fas fa-envelope" aria-hidden="true" /></a>
+              <Link href="/galeria" aria-label="Galéria megnyitása" className="social-btn"><i className="fas fa-images" aria-hidden="true" /></Link>
+              <a href="#top" aria-label="Vissza a tetejére" className="social-btn"><i className="fas fa-arrow-up" aria-hidden="true" /></a>
             </div>
           </div>
         </div>
@@ -380,12 +413,14 @@ export default function Home(): React.ReactElement {
         <div className="container footer-bottom">
           <p>© {year} Tátrai Levente. Minden jog fenntartva.</p>
           <div className="footer-legal">
-            <Link href="/galeria">Galéria</Link>
-            <span className="sep">•</span>
-            <a href="#faq">Kapcsolat</a>
+            <Link href="/adatkezelesi-tajekoztato">Adatkezelési tájékoztató</Link>
+            <span className="sep" aria-hidden="true">•</span>
+            <Link href="/impresszum">Impresszum</Link>
           </div>
         </div>
       </footer>
+
+      <MiniPortfolioLightbox index={mediaIndex} onClose={() => setMediaIndex(null)} />
     </>
   );
 }

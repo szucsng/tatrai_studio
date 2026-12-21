@@ -14,6 +14,16 @@ export async function POST(req: NextRequest) {
       )
     }
 
+    if (!process.env.SMTP_USER || !process.env.SMTP_PASS) {
+      return NextResponse.json(
+        {
+          error:
+            'Az e-mail küldés jelenleg nincs beállítva ezen a szerveren. Vedd fel a kapcsolatot az oldal üzemeltetőjével.',
+        },
+        { status: 503 }
+      )
+    }
+
     // Keressük meg a felhasználót
     const user = await prisma.user.findUnique({
       where: { email },

@@ -121,6 +121,7 @@ export default function RootLayout({
   return (
     <html lang="hu" suppressHydrationWarning>
       <body
+        id="top"
         className={`${geistSans.variable} ${geistMono.variable} antialiased min-h-screen`}
       >
         <script
@@ -128,7 +129,7 @@ export default function RootLayout({
           dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }}
         />
         {children}
-        <Script src="/script.js?v=3" strategy="lazyOnload" />
+        <Script src="/script.js?v=4" strategy="lazyOnload" />
       </body>
     </html>
   );

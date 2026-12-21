@@ -32,6 +32,16 @@ type Stats = {
   recentEvents: number
 }
 
+type ContactMessage = {
+  id: string
+  name: string
+  email: string
+  subject: string | null
+  message: string
+  read: boolean
+  createdAt: string
+}
+
 export default function AdminPage() {
   const router = useRouter()
   const [loading, setLoading] = useState(false)
@@ -41,8 +51,9 @@ export default function AdminPage() {
   const [editingEvent, setEditingEvent] = useState<Event | null>(null)
   const [user, setUser] = useState<User | null>(null)
   const [stats, setStats] = useState<Stats>({ totalEvents: 0, totalImages: 0, recentEvents: 0 })
-  const [activeTab, setActiveTab] = useState<'dashboard' | 'events' | 'profile' | 'organizers'>('dashboard')
+  const [activeTab, setActiveTab] = useState<'dashboard' | 'events' | 'profile' | 'organizers' | 'messages'>('dashboard')
   const [users, setUsers] = useState<User[]>([])
+  const [messages, setMessages] = useState<ContactMessage[]>([])
 
   const [formData, setFormData] = useState({
     name: '',
@@ -73,6 +84,7 @@ export default function AdminPage() {
   useEffect(() => {
     loadUserData()
     loadEvents()
+    loadMessages()
   }, [])
 
   useEffect(() => {
@@ -107,6 +119,58 @@ export default function AdminPage() {
       }
     } catch (error) {
       console.error('Hiba az események betöltése során:', error)
+    }
+  }
+
+  const loadMessages = async () => {
+    try {
+      const response = await fetch('/api/admin/messages', { cache: 'no-store' })
+      if (response.ok) {
+        const data = await response.json()
+        setMessages(data)
+      }
+    } catch (error) {
+      console.error('Hiba az üzenetek betöltése során:', error)
+    }
+  }
+
+  const toggleMessageRead = async (message: ContactMessage) => {
+    try {
+      const response = await fetch(`/api/admin/messages/${message.id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ read: !message.read }),
+      })
+
+      if (response.ok) {
+        setMessages((prev) =>
+          prev.map((item) => (item.id === message.id ? { ...item, read: !item.read } : item))
+        )
+      } else {
+        setError('Hiba az üzenet állapotának módosítása során')
+      }
+    } catch (error) {
+      setError('Hiba az üzenet állapotának módosítása során')
+    }
+  }
+
+  const deleteMessage = async (id: string) => {
+    if (!confirm('Biztosan törölni szeretnéd ezt az üzenetet?')) {
+      return
+    }
+
+    try {
+      const response = await fetch(`/api/admin/messages/${id}`, { method: 'DELETE' })
+
+      if (response.ok) {
+        setMessages((prev) => prev.filter((item) => item.id !== id))
+        setSuccess('Üzenet törölve')
+        setTimeout(() => setSuccess(''), 3000)
+      } else {
+        setError('Hiba az üzenet törlése során')
+      }
+    } catch (error) {
+      setError('Hiba az üzenet törlése során')
     }
   }
 
@@ -189,10 +253,6 @@ export default function AdminPage() {
         : '/api/admin/events'
       
       const method = editingEvent ? 'PUT' : 'POST'
-
-      // Progress tracking
-      let uploadedSize = 0
-      const totalSize = Array.from(selectedFiles || []).reduce((sum, file) => sum + file.size, 0)
 
       const response = await fetch(url, {
         method,
@@ -393,6 +453,8 @@ export default function AdminPage() {
     router.push('/')
   }
 
+  const unreadMessages = messages.filter((message) => !message.read).length
+
   const adminTabClass = (isActive: boolean) =>
     `flex shrink-0 items-center gap-2 border-b-2 px-0 py-3 text-sm transition-colors ${
       isActive ? 'border-[#E0A458] text-[#E0A458]' : 'border-transparent text-white/55 hover:text-white/85'
@@ -471,6 +533,24 @@ export default function AdminPage() {
               <GalleryIcon className="h-4 w-4" />
               Események
             </button>
+            {user?.role === 'admin' && (
+              <button
+                onClick={() => {
+                  setActiveTab('messages')
+                  loadMessages()
+                }}
+                aria-current={activeTab === 'messages' ? 'page' : undefined}
+                className={adminTabClass(activeTab === 'messages')}
+              >
+                <i className="fas fa-envelope text-xs" aria-hidden="true" />
+                Üzenetek
+                {unreadMessages > 0 && (
+                  <span className="rounded-full bg-[#E0A458] px-1.5 py-0.5 text-[10px] font-semibold leading-none text-[#0b1016]">
+                    {unreadMessages}
+                  </span>
+                )}
+              </button>
+            )}
             <button
               onClick={() => setActiveTab('profile')}
               aria-current={activeTab === 'profile' ? 'page' : undefined}
@@ -554,6 +634,17 @@ export default function AdminPage() {
                   >
                     Új esemény létrehozása
                   </button>
+                  {user?.role === 'admin' && (
+                    <button
+                      onClick={() => {
+                        setActiveTab('messages')
+                        loadMessages()
+                      }}
+                      className="block w-full border border-white/10 px-4 py-3 text-left text-sm text-white/75 transition-colors hover:border-[#E0A458]/40 hover:text-white"
+                    >
+                      Kapcsolati üzenetek{unreadMessages > 0 ? ` (${unreadMessages} új)` : ''}
+                    </button>
+                  )}
                   <Link
                     href="/galeria"
                     className="block w-full border border-white/10 px-4 py-3 text-sm text-white/75 transition-colors hover:border-[#E0A458]/40 hover:text-white"
@@ -986,6 +1077,96 @@ export default function AdminPage() {
                   </span>
                 </div>
               </div>
+            </div>
+          </div>
+        )}
+
+        {/* Messages Tab */}
+        {activeTab === 'messages' && user?.role === 'admin' && (
+          <div className="space-y-8">
+            <div className="border border-white/10 bg-white/[0.02] p-6 md:p-8">
+              <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+                <h2 className="text-xl font-light text-white/90">Kapcsolati üzenetek</h2>
+                <button
+                  onClick={loadMessages}
+                  className="border border-white/15 px-4 py-2 text-xs text-white/70 transition-colors hover:border-[#E0A458]/40 hover:text-[#E0A458]"
+                >
+                  Frissítés
+                </button>
+              </div>
+
+              {messages.length === 0 ? (
+                <p className="py-8 text-center text-sm text-white/50">
+                  Még nem érkezett üzenet a kapcsolatfelvételi űrlapról.
+                </p>
+              ) : (
+                <div className="space-y-4">
+                  {messages.map((message) => (
+                    <article
+                      key={message.id}
+                      className={`border p-5 ${
+                        message.read
+                          ? 'border-white/10 bg-white/[0.02]'
+                          : 'border-[#E0A458]/35 bg-[#E0A458]/[0.05]'
+                      }`}
+                    >
+                      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                        <div className="min-w-0">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <h3 className="text-base font-medium text-white/90">{message.name}</h3>
+                            {!message.read && (
+                              <span className="rounded-full bg-[#E0A458] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-[#0b1016]">
+                                Új
+                              </span>
+                            )}
+                            {message.subject && (
+                              <span className="text-xs text-white/50">{message.subject}</span>
+                            )}
+                          </div>
+                          <p className="mt-1 text-xs text-white/50">
+                            {new Date(message.createdAt).toLocaleString('hu-HU', {
+                              dateStyle: 'medium',
+                              timeStyle: 'short',
+                            })}
+                            {' · '}
+                            <a
+                              href={`mailto:${message.email}`}
+                              className="text-[#E0A458] underline underline-offset-2"
+                            >
+                              {message.email}
+                            </a>
+                          </p>
+                        </div>
+                        <div className="flex shrink-0 flex-wrap gap-2">
+                          <a
+                            href={`mailto:${message.email}?subject=${encodeURIComponent(
+                              'Válasz: ' + (message.subject || 'Megkeresés')
+                            )}`}
+                            className="border border-white/15 px-3 py-2 text-xs text-white/75 transition-colors hover:border-[#E0A458]/40 hover:text-[#E0A458]"
+                          >
+                            Válasz e-mailben
+                          </a>
+                          <button
+                            onClick={() => toggleMessageRead(message)}
+                            className="border border-white/15 px-3 py-2 text-xs text-white/70 transition-colors hover:border-[#E0A458]/40 hover:text-[#E0A458]"
+                          >
+                            {message.read ? 'Olvasatlanként jelöl' : 'Olvasottként jelöl'}
+                          </button>
+                          <button
+                            onClick={() => deleteMessage(message.id)}
+                            className="border border-red-500/30 px-3 py-2 text-xs text-red-300 transition-colors hover:bg-red-500/10"
+                          >
+                            Törlés
+                          </button>
+                        </div>
+                      </div>
+                      <p className="mt-4 whitespace-pre-line break-words text-sm leading-relaxed text-white/75">
+                        {message.message}
+                      </p>
+                    </article>
+                  ))}
+                </div>
+              )}
             </div>
           </div>
         )}

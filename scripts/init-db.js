@@ -10,6 +10,7 @@ const REQUIRED_TABLES = [
   'Event',
   'Image',
   'EventOrganizer',
+  'ContactMessage',
 ]
 
 async function main() {
@@ -31,23 +32,48 @@ async function main() {
   if (tables.length === 0) {
     console.log('Az adatbázis üres, migráció futtatása...')
     runPrisma(['migrate', 'deploy'])
-    await verifyTables(url)
   } else if (hasMigrations) {
     console.log('Meglévő adatbázis, esetleges új migrációk futtatása...')
     runPrisma(['migrate', 'deploy'])
-    await verifyTables(url)
   } else if (hasAppTables) {
     console.log('Az adatbázis már tartalmaz táblákat (pl. schema.sql import), migráció kihagyva.')
-    await verifyTables(url)
   } else {
     console.error('❌ Az adatbázis nem üres, de nem ismert alkalmazás-séma.')
     console.error('Ellenőrizd, hogy a DATABASE_URL a megfelelő adatbázisra mutat-e.')
     process.exit(1)
   }
 
+  // Ha az adatbázis korábban schema.sql importtal készült (nincs _prisma_migrations),
+  // a migrate deploy kimarad – ezért a kapcsolatüzenetek tábláját külön biztosítjuk.
+  await ensureContactTable(url)
+  await verifyTables(url)
+
   // A Prisma Clientet minden induláskor a friss sémából generáljuk.
   console.log('Prisma Client generálása...')
   runPrisma(['generate'])
+}
+
+async function ensureContactTable(url) {
+  const connection = await mysql.createConnection(url)
+
+  try {
+    await connection.query(`
+      CREATE TABLE IF NOT EXISTS \`ContactMessage\` (
+        \`id\` VARCHAR(191) NOT NULL,
+        \`name\` VARCHAR(191) NOT NULL,
+        \`email\` VARCHAR(191) NOT NULL,
+        \`subject\` VARCHAR(191) NULL,
+        \`message\` TEXT NOT NULL,
+        \`read\` BOOLEAN NOT NULL DEFAULT false,
+        \`createdAt\` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+
+        INDEX \`ContactMessage_createdAt_idx\`(\`createdAt\`),
+        PRIMARY KEY (\`id\`)
+      ) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci
+    `)
+  } finally {
+    await connection.end()
+  }
 }
 
 function describeDatabase(url) {

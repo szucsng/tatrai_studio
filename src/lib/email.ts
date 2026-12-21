@@ -172,3 +172,62 @@ export async function sendWelcomeEmail(email: string, name: string) {
     return { success: false, error }
   }
 }
+
+function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;')
+}
+
+export async function sendContactNotification(entry: {
+  name: string
+  email: string
+  subject: string | null
+  message: string
+}) {
+  const recipient = process.env.CONTACT_EMAIL || process.env.SMTP_USER
+
+  if (!process.env.SMTP_USER || !process.env.SMTP_PASS || !recipient) {
+    return { success: false, skipped: true }
+  }
+
+  const safeName = escapeHtml(entry.name)
+  const safeEmail = escapeHtml(entry.email)
+  const safeSubject = escapeHtml(entry.subject || 'Általános megkeresés')
+  const safeMessage = escapeHtml(entry.message).replace(/\n/g, '<br>')
+
+  const mailOptions = {
+    from: process.env.SMTP_FROM || process.env.SMTP_USER,
+    to: recipient,
+    replyTo: entry.email,
+    subject: `Új kapcsolatfelvétel: ${entry.subject || entry.name}`,
+    html: `
+      <!DOCTYPE html>
+      <html lang="hu">
+      <head><meta charset="utf-8"></head>
+      <body style="font-family: Arial, sans-serif; line-height: 1.6; color: #1f2937;">
+        <div style="max-width: 600px; margin: 0 auto; padding: 20px;">
+          <h1 style="font-size: 20px; color: #0b1016;">Új üzenet a weboldalról</h1>
+          <p><strong>Név:</strong> ${safeName}</p>
+          <p><strong>E-mail:</strong> ${safeEmail}</p>
+          <p><strong>Téma:</strong> ${safeSubject}</p>
+          <div style="background: #f5f5f5; border-radius: 8px; padding: 16px; margin-top: 12px;">
+            ${safeMessage}
+          </div>
+        </div>
+      </body>
+      </html>
+    `,
+  }
+
+  try {
+    await transporter.sendMail(mailOptions)
+    return { success: true }
+  } catch (error) {
+    console.error('Kapcsolat értesítő küldési hiba:', error)
+    return { success: false, error }
+  }
+}

@@ -64,11 +64,12 @@
       if (!range || !after || !handle) return;
 
       const apply = (v) => {
-        after.style.width = v + "%";
-        handle.style.left = v + "%";
+        const pos = Math.min(100, Math.max(0, Number(v) || 0));
+        frame.style.setProperty("--ba-pos", pos + "%");
+        handle.style.left = pos + "%";
       };
 
-      apply(range.value || 50);
+      apply(range.value === "" ? 55 : range.value);
       range.addEventListener("input", (e) => apply(e.target.value));
     });
   }
@@ -228,9 +229,11 @@
     if (!("IntersectionObserver" in window)) return;
 
     const animate = (el) => {
-      const target = parseInt(el.dataset.count, 10);
+      const raw = el.dataset.count || "";
+      const target = parseInt(raw, 10);
       if (Number.isNaN(target)) return;
 
+      const suffix = el.dataset.suffix ?? raw.replace(/^\d+/, "");
       const start = 0;
       const dur = 900;
       const t0 = performance.now();
@@ -239,8 +242,9 @@
         const p = Math.min(1, (t - t0) / dur);
         const eased = 1 - Math.pow(1 - p, 3);
         const val = Math.round(start + (target - start) * eased);
-        el.textContent = String(val);
+        el.textContent = String(val) + suffix;
         if (p < 1) requestAnimationFrame(tick);
+        else el.textContent = String(target) + suffix;
       };
 
       requestAnimationFrame(tick);
